@@ -89,6 +89,20 @@ class DashboardController extends Controller
         // $totalKaryawan = Employee::count();
 
         // $belumHadir = $totalKaryawan - $hadir;
+        // Eksternal (customer): hanya proyek milik user yang login
+        if (! $user->isInternal()) {
+            $projects = Project::whereHas('customer', function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                })
+                ->latest()
+                ->paginate(9);
+
+            return view('dashboard.external', compact(
+                'user', 'greeting', 'incompleteProfile', 'projects'
+            ));
+        }
+
+        // Internal
         $awalBulan = now()->startOfMonth();
         $akhirBulan = now()->endOfMonth();
         $groupedAccounts = $this->buildGroupedAccounts(function ($q) {
