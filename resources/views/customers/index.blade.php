@@ -68,6 +68,25 @@
         .cust-name:hover { color: #4f46e5; }
         .cust-email { font-size: .75rem; color: #98a2b3; }
 
+        /* ---------- Channel Pemasaran ---------- */
+        .channel-scroller { position: relative; }
+        .channel-wrap { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; cursor: grab; }
+        .channel-wrap.dragging { cursor: grabbing; scroll-behavior: auto; user-select: none; }
+        .channel-wrap.dragging .channel-item { pointer-events: none; }
+        .ch-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #e4e7ec; background: #fff; box-shadow: 0 2px 6px rgba(16,24,40,.12); display: none; align-items: center; justify-content: center; color: #344054; padding: 0; }
+        .ch-arrow:hover { background: #f9fafb; }
+        .ch-arrow.show { display: inline-flex; }
+        .ch-prev { left: -10px; } .ch-next { right: -10px; }
+        .channel-wrap::-webkit-scrollbar { display: none; }
+        .channel-item { flex: 0 0 auto; min-width: 150px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #eef0f4; border-radius: 12px; background: #fff; cursor: pointer; text-align: left; transition: .15s; }
+        .channel-item:hover { border-color: #c7d2fe; background: #fafbff; }
+        .channel-item.active { border-color: #4f46e5; background: #eef2ff; }
+        .channel-item .ch-icon { width: 34px; height: 34px; border-radius: 10px; background: #f2f4f7; color: #475467; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+        .channel-item.active .ch-icon { background: #4f46e5; color: #fff; }
+        .channel-item .ch-name { font-size: .78rem; color: #667085; line-height: 1.2; }
+        .channel-item .ch-count { font-size: 1.15rem; font-weight: 700; color: #101828; line-height: 1.2; }
+        .channel-item .ch-pct { font-size: .68rem; color: #98a2b3; }
+
         /* DataTables */
         .dt-container .dt-search input { border-radius: 999px; padding-left: 14px; min-width: 240px; }
         .dt-container .dt-paging .dt-paging-button.current { background: #4f46e5 !important; color: #fff !important; border-color: #4f46e5 !important; border-radius: 8px; }
@@ -148,6 +167,49 @@
             {{-- ===== Tabel ===== --}}
             <div class="card stat-card">
                 <div class="card-body">
+                    @if($canViewAll)
+                    {{-- ===== Channel Pemasaran ===== --}}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="fw-semibold">Channel Pemasaran</div>
+                            <div class="d-flex align-items-center gap-3">
+                                <a href="#" id="resetChannel" class="small text-secondary d-none">Reset filter</a>
+                                @if(!empty($canManageChannel))
+                                    <a href="{{ route('marketing-channels.index') }}" class="small text-secondary"><i class="ti ti-settings"></i> Atur channel</a>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="channel-scroller">
+                        <button type="button" class="ch-arrow ch-prev" aria-label="Geser ke kiri"><i class="ti ti-chevron-left"></i></button>
+                        <div class="channel-wrap" id="channelCards">
+                            @php
+                                $channelIcons = [
+                                    'instagram' => 'ti-brand-instagram', 'whatsapp' => 'ti-brand-whatsapp',
+                                    'tiktok' => 'ti-brand-tiktok', 'facebook' => 'ti-brand-facebook',
+                                    'google' => 'ti-brand-google', 'website' => 'ti-world',
+                                    'referral' => 'ti-users-group', 'offline' => 'ti-building-store',
+                                ];
+                                $channelStats = $channelStats ?? [];
+                                $channelTotal = collect($channelStats)->sum('count');
+                            @endphp
+                            @forelse ($channelStats as $key => $ch)
+                                <button type="button" class="channel-item" data-channel="{{ $key }}">
+                                    <span class="ch-icon"><i class="ti {{ $channelIcons[strtolower($key)] ?? 'ti-speakerphone' }}"></i></span>
+                                    <span>
+                                        <span class="ch-name d-block">{{ $ch['label'] }}</span>
+                                        <span class="ch-count" data-ch-count="{{ $key }}">{{ number_format($ch['count']) }}</span>
+                                        <span class="ch-pct" data-ch-pct="{{ $key }}">{{ $channelTotal > 0 ? round($ch['count'] / $channelTotal * 100) : 0 }}%</span>
+                                    </span>
+                                </button>
+                            @empty
+                                <div class="text-secondary small">Belum ada data channel.</div>
+                            @endforelse
+                        </div>
+                        <button type="button" class="ch-arrow ch-next" aria-label="Geser ke kanan"><i class="ti ti-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    @endif
+
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         @if($canViewAll)
                         <div class="filter-tabs" id="loyaltyTabs">
@@ -193,7 +255,7 @@
 @push('js')
     <script>
         $(function () {
-            let activeLevel = '';
+            let activeLevel = '', activeChannel = '';
             let activeRange = '', rangeStart = '', rangeEnd = '';
 
             const table = $('#tableCustomers').DataTable({
@@ -205,6 +267,7 @@
                     url: '{{ route('customers.index') }}',
                     data: function (d) {
                         d.loyalty = activeLevel;
+                        d.channel = activeChannel;
                         d.range   = activeRange;
                         d.date_start   = rangeStart;
                         d.date_end     = rangeEnd;
@@ -244,6 +307,62 @@
                 activeLevel = $(this).data('level');
                 table.ajax.reload();
             });
+            // ===== Geser kartu channel: tombol panah, drag mouse, swipe sentuh, Shift+scroll =====
+            (function () {
+                const wrap = document.getElementById('channelCards');
+                if (!wrap) return;
+                const prev = document.querySelector('.ch-prev'), next = document.querySelector('.ch-next');
+
+                const updateArrows = () => {
+                    const max = wrap.scrollWidth - wrap.clientWidth;
+                    prev.classList.toggle('show', wrap.scrollLeft > 4);
+                    next.classList.toggle('show', wrap.scrollLeft < max - 4);
+                };
+                prev.addEventListener('click', () => wrap.scrollBy({ left: -wrap.clientWidth * 0.8 }));
+                next.addEventListener('click', () => wrap.scrollBy({ left:  wrap.clientWidth * 0.8 }));
+                wrap.addEventListener('scroll', updateArrows, { passive: true });
+                window.addEventListener('resize', updateArrows);
+                updateArrows();
+                setTimeout(updateArrows, 300);
+
+                // Drag dengan mouse (sentuhan sudah otomatis bisa di-swipe)
+                let down = false, moved = false, startX = 0, startLeft = 0;
+                wrap.addEventListener('pointerdown', e => {
+                    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                    down = true; moved = false; startX = e.clientX; startLeft = wrap.scrollLeft;
+                });
+                window.addEventListener('pointermove', e => {
+                    if (!down) return;
+                    const dx = e.clientX - startX;
+                    if (!moved && Math.abs(dx) > 5) { moved = true; wrap.classList.add('dragging'); }
+                    if (moved) wrap.scrollLeft = startLeft - dx;
+                });
+                window.addEventListener('pointerup', () => {
+                    if (!down) return;
+                    down = false;
+                    if (moved) setTimeout(() => wrap.classList.remove('dragging'), 0);
+                });
+            })();
+
+            // Filter Channel Pemasaran (klik lagi untuk batal)
+            $('#channelCards').on('click', '.channel-item', function () {
+                const ch = $(this).data('channel');
+                const same = activeChannel === ch;
+                $('#channelCards .channel-item').removeClass('active');
+                activeChannel = same ? '' : ch;
+                if (!same) $(this).addClass('active');
+                if (!same) this.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                $('#resetChannel').toggleClass('d-none', !activeChannel);
+                table.ajax.reload();
+            });
+            $('#resetChannel').on('click', function (e) {
+                e.preventDefault();
+                activeChannel = '';
+                $('#channelCards .channel-item').removeClass('active');
+                $(this).addClass('d-none');
+                table.ajax.reload();
+            });
+
             $('#rangeTabs').on('click', '.tab-btn', function () {
                 $('#rangeTabs .tab-btn').removeClass('active');
                 $(this).addClass('active');
@@ -265,6 +384,13 @@
             });
             // Update kartu setelah data di-reload (misal habis hapus)
             table.on('xhr.dt', function (e, settings, json) {
+                if (json && json.channel_stats) {
+                    const sum = Object.values(json.channel_stats).reduce((a, c) => a + c.count, 0);
+                    Object.entries(json.channel_stats).forEach(([key, c]) => {
+                        $('[data-ch-count="' + key + '"]').text(c.count.toLocaleString('id-ID'));
+                        $('[data-ch-pct="' + key + '"]').text((sum ? Math.round(c.count / sum * 100) : 0) + '%');
+                    });
+                }
                 if (!json || !json.stats) return;
                 $('[data-stat="total"]').text(json.total.toLocaleString('id-ID'));
 

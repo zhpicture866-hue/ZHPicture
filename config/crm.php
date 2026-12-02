@@ -1,26 +1,30 @@
 <?php
 
 return [
-    /*
-     | Jumlah project minimal agar customer masuk ke loyalty_level tertentu.
-     | Level mengikuti Customer::getReadableLoyaltyLevelAttribute():
-     | 1 Lead, 2 New Customer, 3 Silver, 4 Gold, 5 Platinum.
-     | Angka mengikuti spreadsheet ZH CRM KPI: 1x = New Customer, >1x Silver, >10x Gold, >100x Platinum.
-     */
-    'loyalty_min_project' => [1 => 0, 2 => 1, 3 => 2, 4 => 11, 5 => 101],
+    // Nama diambil dari users.fullname lewat relasi Customer::user()
+    'user_phone'    => 'phone',          // kolom nomor HP di tabel users
+    'fallback_phone'=> 'shipping_phone', // dipakai jika nomor di users kosong
+    'user_nickname' => 'nickname',             // isi nama kolom di users jika ada
 
-    // Jadwal follow-up reaktivasi, dihitung dari tanggal project terakhir customer.
-    'reaktivasi_interval' => ['H+2' => 2, 'H+30' => 30, 'H+90' => 90, 'H+1 tahun' => 365],
-
-    'sumber' => [
-        'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'whatsapp' => 'WhatsApp',
-        'offline' => 'Offline', 'referral' => 'Referral', 'fl' => 'FL', 'lainnya' => 'Lainnya',
+    // Tahap Customer Journey di menu Task.
+    // levels : 1 Lead, 2 Prospek, 3 New Customer, 4 Silver, 5 Gold, 6 Platinum
+    // scripts: nama Tahapan di menu Template yang tampil pada tab tersebut
+    'journey' => [
+        'leads'       => ['label' => 'FU Leads', 'levels' => [1], 'scripts' => ['LEADS', 'FU LEADS'], 'show_last_transaction' => false, 'moves_to' => 'prospek'],
+        'prospek'     => ['label' => 'FU Prospek', 'levels' => [2], 'scripts' => ['PROSPEK', 'INFO RESERVASI', 'RESERVASI', 'FL'], 'receives_from' => 'leads'],
+        'after-sales' => ['label' => 'FU After Sales', 'levels' => [3, 4, 5, 6], 'scripts' => ['SURVEY', 'REVIEW', 'AFTER SALES']],
+        'reaktivasi'  => ['label' => 'FU Reaktivasi', 'levels' => [3, 4, 5, 6], 'scripts' => ['REAKTIVASI'], 'follow_up' => true],
     ],
 
-    'platform' => [
-        'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'facebook' => 'Facebook',
-        'whatsapp' => 'WhatsApp', 'offline' => 'Offline', 'lainnya' => 'Lainnya',
-    ],
+    // Jadwal reaktivasi: hari sejak transaksi terakhir.
+    // Tiap jadwal memakai script dengan Tahapan "FU H+n", mis. "FU H+7".
+    'follow_up_days' => [1, 7, 30, 90, 360],
 
-    'kanal' => ['wa' => 'WhatsApp', 'telepon' => 'Telepon', 'meeting' => 'Meeting', 'offline' => 'Offline'],
+    'default_sapaan' => 'Kak',
+
+    'layout'  => 'tablar::page',
+    'section' => 'content',
+
+    // Tambahkan middleware role jika perlu, mis. ['auth', 'role:Super-Admin']
+    'middleware' => ['auth'],
 ];

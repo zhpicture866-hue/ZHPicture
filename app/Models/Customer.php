@@ -199,20 +199,9 @@ public static function lastContactSql(): string
     return "COALESCE($followUp, " . self::lastTransactionSql() . ", customers.created_at)";
 }
 
-public const CHANNELS = [
-    'instagram' => 'Instagram',
-    'whatsapp'  => 'WhatsApp',
-    'facebook'  => 'Facebook',
-    'tiktok'    => 'TikTok',
-    'google'    => 'Google / Website',
-    'referral'  => 'Referensi / Teman',
-    'event'     => 'Event / Pameran',
-    'other'     => 'Lainnya',
-];
-
-public function getReadableChannelAttribute()
-{
-    return self::CHANNELS[$this->channel] ?? 'Tidak diketahui';
+public function getReadableChannelAttribute(): string 
+{ 
+    return \App\Models\MarketingChannel::labelFor($this->channel); 
 }
 
     protected function displayNameWithTitle(): Attribute
@@ -231,7 +220,6 @@ public function getReadableChannelAttribute()
         }
     );
 }
-
 
     use HasFactory, HasUuids, HasCrm;
 

@@ -314,11 +314,11 @@
                             </div> --}}
                             <div class="col-md-3">
                                 <label class="form-label">Tahu dari mana?</label>
-                                <select name="channel" class="form-select select2">
-                                    <option value="">-- Pilih --</option>
-                                    @foreach (\App\Models\Customer::CHANNELS as $key => $label)
-                                        <option value="{{ $key }}" @selected(old('channel', $customer->channel ?? null) == $key)>{{ $label }}</option>
-                                    @endforeach
+                                <select name="channel" class="form-select select2"> 
+                                    <option value="">Pilih channel</option> 
+                                    @foreach ($channels as $c) 
+                                    <option value="{{ $c->code }}" @selected(old('channel', $customer->channel ?? '') === $c->code)>{{ $c->name }}</option> 
+                                    @endforeach 
                                 </select>
                             </div>
                             <div class="col-md-10">

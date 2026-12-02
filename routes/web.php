@@ -22,15 +22,15 @@ use App\Http\Controllers\ContractorController;
 use App\Http\Controllers\DashboardFinanceController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\InvestorController;
-use App\Http\Controllers\ArchitectController;
+use App\Http\Controllers\Crm\ScriptController;
 use App\Http\Controllers\ProductController;
-use App\Http\Controllers\WarehouseController;
+use App\Http\Controllers\Crm\TaskController;
 use App\Http\Controllers\ProjectTypeController;
 use App\Http\Controllers\ProductBrandController;
 use App\Http\Controllers\ProductTypeController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\SupplierCatalogController;
-use App\Http\Controllers\ProductCatalogController;
+use App\Http\Controllers\MarketingChannelController;
 use App\Http\Controllers\RoleSwitchController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\DesignPackageController;
@@ -125,6 +125,7 @@ Route::middleware(['auth', 'permission:lihat daftar customer|lihat data customer
     ->group(function () {
         Route::get('/customers/generate-nic', [CustomersController::class, 'generateNicAjax'])->name('customers.generateNic');
         Route::resource('/customers', CustomersController::class)->whereUuid('customer');
+        Route::resource('marketing-channels', MarketingChannelController::class)->only(['index','store','update','destroy']);
     });
 
 Route::middleware(['auth', 'permission:lihat daftar affiliator|lihat data affiliator', 'activerole:Affiliator'])
@@ -176,9 +177,6 @@ Route::get('/catalog/supplier', [ProductCatalogController::class, 'supplierCatal
 Route::get('/catalog/customer', [ProductCatalogController::class, 'customerCatalog'])
     ->name('catalog.customer');
 
-
-
-
  Route::middleware(['auth', 'permission:lihat daftar investor|lihat data investor', 'activerole:Investor'])->group(function () {
        Route::get('/investors/generate-InvestorId', [InvestorController::class, 'generateInvestorIdAjax'])->name('investors.generateInvestorId');
      Route::resource('/investors', InvestorController::class);
@@ -189,9 +187,17 @@ Route::middleware(['auth', 'permission:lihat daftar arsitek|lihat data arsitek',
    Route::resource('/architects', ArchitectController::class);
 });
 
-Route::middleware(['auth', 'permission:lihat daftar freelancer|lihat data freelancer', 'activerole:Tukang'])->group(function () {
-   Route::get('/freelancers/generate-WorkerId', [WorkerController::class, 'generateWorkerIdAjax'])->name('workers.generateWorkerId'); 
-   Route::resource('/freelancers', WorkerController::class);
+Route::middleware(config('crm.middleware'))->group(function () {
+    Route::get('/templates', [ScriptController::class, 'index'])->name('crm.templates.index');
+    Route::post('/templates', [ScriptController::class, 'store'])->name('crm.templates.store');
+    Route::put('/templates/{script}', [ScriptController::class, 'update'])->name('crm.templates.update');
+    Route::delete('/templates/{script}', [ScriptController::class, 'destroy'])->name('crm.templates.destroy');
+
+    Route::get('/tasks', [TaskController::class, 'index'])->name('crm.tasks.index');
+    Route::post('/tasks/customers/{customer}/reply', [TaskController::class, 'reply'])
+        ->whereUuid('customer')->name('crm.tasks.reply');
+    Route::post('/tasks/{script}/{customer}/status', [TaskController::class, 'status'])
+        ->whereUuid('customer')->name('crm.tasks.status');
 });
 
 Route::middleware(['auth', 'permission:lihat daftar kontraktor|lihat data kontraktor', 'activerole:Mitra Kontraktor'])->group(function () {
