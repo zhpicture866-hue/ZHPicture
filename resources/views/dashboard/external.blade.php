@@ -4,6 +4,32 @@
 @section('content')
 
 <style>
+        /* Paksa judul dashboard menjadi dua baris */
+.dash-external .container-xl {
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.dash-external .page-title {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-left: 0;
+}
+
+.dash-external .row {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.dash-external .page-title h2 {
+    margin-bottom: 4px !important;
+}
+
+.dash-external .page-title > div {
+    display: block;
+    width: 100%;
+}
     a.zh-project { color: inherit; text-decoration: none; transition: box-shadow .15s; }
     a.zh-project:hover,
     a.zh-project:focus-visible { color: inherit; text-decoration: none; box-shadow: 0 0 0 2px #000; }
@@ -28,7 +54,7 @@
 
 <div class="page-body dash-external">
 <div class="container-xl">
-    <div class="mb-4">
+    <div class="page-title mb-4">
         <h2 class="mb-1">{{ $greeting }}, {{ $user->fullname ?: 'Customer' }}</h2>
         <div class="text-secondary">Berikut daftar proyek Anda di ZH Picture.</div>
     </div>
@@ -54,7 +80,6 @@
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                             <div class="mw-100">
-                                <div class="text-secondary small">{{ $project->project_code }}</div>
                                 <h3 class="card-title mb-0 text-break">{{ $project->project_name }}</h3>
                             </div>
                             @if (filled($project->project_status))

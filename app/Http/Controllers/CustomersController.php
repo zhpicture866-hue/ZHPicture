@@ -214,7 +214,12 @@ private function channelStats($baseQuery): array
     return $stats;
 
 }
-private function channelKeySql(): string { return "CASE WHEN customers.channel IS NULL OR LOWER(TRIM(customers.channel)) IN ('', 'none', 'null', '-') THEN 'none' ELSE customers.channel END"; }
+private function channelKeySql(): string
+{
+    return "CASE WHEN customers.channel IS NULL OR LOWER(TRIM(customers.channel)) IN ('', 'none', 'null', '-')
+                 THEN '__none__' ELSE customers.channel END";
+}
+
     public function create(Customer $customer)
     {
         $user = auth()->user();

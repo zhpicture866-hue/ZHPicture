@@ -103,7 +103,7 @@
                     @endif
                 </tr>
             @empty
-                <tr><td colspan="{{ $showLast ? 7 : 6 }}">Tidak ada customer.</td></tr>
+                <tr><td colspan="{{ 6 + ($showLast ? 1 : 0) + ($withNote ? 1 : 0) }}">Tidak ada customer.</td></tr>
             @endforelse
         </table>
     </div>

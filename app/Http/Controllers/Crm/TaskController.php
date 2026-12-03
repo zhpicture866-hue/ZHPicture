@@ -93,7 +93,7 @@ class TaskController extends Controller
             ->select($model->qualifyColumn('*'))
             ->selectRaw('(' . Customer::levelSql() . ') AS auto_level')
             ->selectRaw(Customer::lastTransactionSql() . ' AS last_transaction')
-            ->selectRaw("(SELECT MAX(cs.sent_at) FROM {$sends} cs WHERE cs.customer_id = customers.id) AS last_contact")
+            ->selectRaw(Customer::lastContactSql() . ' AS last_contact') // sama dengan Last Contact di menu Customer
             ->selectRaw("{$replied} AS has_replied")
             ->with('user')
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
@@ -172,11 +172,29 @@ class TaskController extends Controller
 
         $key = ['crm_script_id' => $script->id, 'customer_id' => $customer];
 
-        if ($request->boolean('sent')) {
-            DB::table('zhpicture.crm_script_sends')->updateOrInsert($key, ['sent_at' => now()]);
-        } else {
-            DB::table('zhpicture.crm_script_sends')->where($key)->delete();
-        }
+        DB::transaction(function () use ($request, $key, $script, $customer) {
+            $already = DB::table('zhpicture.crm_script_sends')->where($key)->exists();
+
+            if ($request->boolean('sent')) {
+                DB::table('zhpicture.crm_script_sends')->updateOrInsert($key, ['sent_at' => now()]);
+
+                // Catat sebagai follow-up supaya Last Contact di menu Customer ikut berubah
+                if (! $already) {
+                    $staff = auth()->id();
+                    DB::table('zhpicture.crm_followups')->insert([
+                        'customer_id' => $customer,
+                        'staff_id'    => \Illuminate\Support\Str::isUuid((string) $staff) ? $staff : null,
+                        'kanal'       => config('crm.followup.kanal', 'whatsapp'),
+                        'catatan'     => 'Kirim WA: ' . $script->title,
+                        'status'      => config('crm.followup.status', 'selesai'),
+                        'created_at'  => now(),
+                        'updated_at'  => now(),
+                    ]);
+                }
+            } else {
+                DB::table('zhpicture.crm_script_sends')->where($key)->delete();
+            }
+        });
 
         return response()->noContent();
     }

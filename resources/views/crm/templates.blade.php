@@ -9,51 +9,100 @@
     @if (session('success')) <p class="ok">{{ session('success') }}</p> @endif
     @foreach ($errors->all() as $error) <p class="err">{{ $error }}</p> @endforeach
 
-    <form method="POST" action="{{ $editing ? route('crm.templates.update', $editing) : route('crm.templates.store') }}">
+    <form class="crm-form" method="POST"
+          action="{{ $editing ? route('crm.templates.update', $editing) : route('crm.templates.store') }}">
         @csrf
         @if ($editing) @method('PUT') @endif
 
-        <label>Tahapan (pilih atau ketik baru)
-            <input type="text" name="stage" list="stages" required maxlength="50" value="{{ old('stage', $editing?->stage) }}">
-        </label>
-        <datalist id="stages">
-            @foreach ($stages as $item) <option value="{{ $item }}"></option> @endforeach
-        </datalist>
-        <label>Mode
-            <input type="number" name="mode" min="1" max="999" value="{{ old('mode', $editing?->mode) }}">
-        </label>
-        <label>Isi pesan. Variabel: <code>{sapaan}</code> <code>{nickname}</code> <code>{nama}</code> <code>[Nama]</code> <code>[Pagi/Siang/Sore]</code>
-            <textarea name="body" rows="7" required maxlength="2000" placeholder="Assalamualaikum, {sapaan} {nickname}.">{{ old('body', $editing?->body) }}</textarea>
-        </label>
-        <button class="btn">Simpan</button>
-        @if ($editing) <a href="{{ route('crm.templates.index') }}">Batal</a> @endif
+        <div class="cf-grid">
+            <div class="cf-field">
+                <label for="loyalty_level">Kategori Loyalty Level</label>
+                <select name="loyalty_level" id="loyalty_level" required>
+                    <option value="" disabled {{ old('loyalty_level', $editing?->loyalty_level) ? '' : 'selected' }}>Pilih kategori</option>
+                    @foreach ($levels as $lv)
+                        <option value="{{ $lv }}" @selected(old('loyalty_level', $editing?->loyalty_level) === $lv)>{{ $lv }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="cf-field">
+                <label for="stage">Tahapan <small>(pilih atau ketik baru)</small></label>
+                <input type="text" name="stage" id="stage" list="stages" required maxlength="50"
+                       placeholder="Contoh: FAQ HARGA" autocomplete="off"
+                       value="{{ old('stage', $editing?->stage) }}">
+                <datalist id="stages">
+                    @foreach ($stages as $item) <option value="{{ $item }}"></option> @endforeach
+                </datalist>
+            </div>
+
+            <div class="cf-field">
+                <label for="mode">Mode</label>
+                <input type="number" name="mode" id="mode" min="1" max="999" placeholder="1"
+                       value="{{ old('mode', $editing?->mode) }}">
+            </div>
+        </div>
+
+        <div class="cf-field">
+            <label for="body">Isi pesan</label>
+            <div class="cf-vars">
+                <span>Variabel:</span>
+                <code>{sapaan}</code> <code>{nickname}</code> <code>{nama}</code> <code>[Nama]</code> <code>[Pagi/Siang/Sore]</code>
+            </div>
+            <textarea name="body" id="body" rows="7" required maxlength="2000"
+                      placeholder="Assalamualaikum, {sapaan} {nickname}.">{{ old('body', $editing?->body) }}</textarea>
+        </div>
+
+        <div class="cf-actions">
+            <button type="submit" class="btn">Simpan</button>
+            @if ($editing) <a class="cf-cancel" href="{{ route('crm.templates.index') }}">Batal</a> @endif
+        </div>
     </form>
 </div>
 
 <div class="crm">
     <h3>Daftar Script</h3>
-    <div class="scroll">
-        <table>
-            <tr class="head"><th style="width:160px">TAHAPAN</th><th style="width:80px">MODE</th><th>ISI PESAN</th></tr>
-            @forelse ($scripts->flatten(1) as $script)
-                <tr>
-                    <td>{{ $script->stage }}</td>
-                    <td>{{ $script->mode }}</td>
-                    <td>
-                        <div style="white-space:pre-line">{{ $script->body }}</div>
-                        <a href="{{ route('crm.templates.index', ['edit' => $script->id]) }}">Edit</a>
-                        <form method="POST" action="{{ route('crm.templates.destroy', $script) }}" style="display:inline !important"
-                              onsubmit="return confirm('Hapus script ini beserta status kirimnya?')">
-                            @csrf @method('DELETE')
-                            <button class="link err">Hapus</button>
-                        </form>
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="3">Belum ada script.</td></tr>
-            @endforelse
-        </table>
-    </div>
+
+    @forelse ($scripts as $level => $items)
+        <details class="lv-group" {{ $loop->first ? 'open' : '' }}>
+            <summary>{{ $level }} <span class="lv-count">{{ $items->count() }}</span></summary>
+            <div class="scroll">
+                <table>
+                    <tr class="head"><th style="width:160px">TAHAPAN</th><th style="width:80px">MODE</th><th>ISI PESAN</th></tr>
+                    @foreach ($items as $script)
+                        <tr>
+                            <td>{{ $script->stage }}</td>
+                            <td>{{ $script->mode }}</td>
+                            <td>
+                                <div style="white-space:pre-line">{{ $script->body }}</div>
+                                <a href="{{ route('crm.templates.index', ['edit' => $script->id]) }}">Edit</a>
+                                <form method="POST" action="{{ route('crm.templates.destroy', $script) }}" style="display:inline !important"
+                                      onsubmit="return confirm('Hapus script ini beserta status kirimnya?')">
+                                    @csrf @method('DELETE')
+                                    <button class="link err">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </table>
+            </div>
+        </details>
+    @empty
+        <p>Belum ada script.</p>
+    @endforelse
 </div>
 </div>
+<script>
+(() => {
+    const byLevel = @json($stagesByLevel);
+    const all = @json($stages);
+    const sel = document.getElementById('loyalty_level');
+    const list = document.getElementById('stages');
+    const render = () => {
+        const items = (byLevel[sel.value] && byLevel[sel.value].length) ? byLevel[sel.value] : all;
+        list.innerHTML = items.map(s => `<option value="${s}"></option>`).join('');
+    };
+    sel.addEventListener('change', render);
+    render();
+})();
+</script>
 @endsection

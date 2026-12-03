@@ -182,9 +182,8 @@ Route::get('/catalog/customer', [ProductCatalogController::class, 'customerCatal
      Route::resource('/investors', InvestorController::class);
 });
 
-Route::middleware(['auth', 'permission:lihat daftar arsitek|lihat data arsitek', 'activerole:Mitra Arsitek'])->group(function () {
-   Route::get('/architects/generate-ArchitectId', [ArchitectController::class, 'generateArchitectIdAjax'])->name('architects.generateArchitectId');
-   Route::resource('/architects', ArchitectController::class);
+Route::middleware(['auth', 'permission:lihat daftar channel'])->group(function () {
+    Route::resource('marketing-channels', MarketingChannelController::class)->only(['index','store','update','destroy']);
 });
 
 Route::middleware(config('crm.middleware'))->group(function () {
