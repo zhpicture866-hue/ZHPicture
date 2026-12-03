@@ -63,7 +63,7 @@
 .crm .crm-form input:focus,
 .crm .crm-form select:focus,
 .crm .crm-form textarea:focus {
-    border-color: #0d6efd;
+    border-color: #000;
     box-shadow: 0 0 0 3px rgba(13, 110, 253, .15);
 }
 
@@ -120,13 +120,13 @@
     .crm table{width:100%;border-collapse:collapse}
     .crm th,.crm td{border-bottom:1px solid #eceef2;padding:9px;text-align:left;vertical-align:top}
     .crm .scroll{overflow-x:auto}
-    .crm .btn{display:inline-block;border:0;border-radius:8px;padding:7px 12px;background:#0a6fd1;color:#fff;cursor:pointer;text-decoration:none;white-space:nowrap}
+    .crm .btn{display:inline-block;border:0;border-radius:8px;padding:7px 12px;background:#fbee47;color:#000;cursor:pointer;text-decoration:none;white-space:nowrap}
     .crm .wa{background:#1f9d4c}
     .crm .del{background:#d63a3a}
     .crm .msg{width:360px;max-height:80px;overflow-y:auto;white-space:pre-line}
     .crm select.mode{min-width:180px}
     .crm .ok{color:#1f9d4c}.crm .err{color:#d63a3a}
-    .crm tr.head th{background:#990000;color:#fff}
+    .crm tr.head th{background:#fbee47;color:#000}
     .crm .link{border:0;background:none;padding:0;margin-left:10px;cursor:pointer}
     .crm .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
     .crm .tabs a{padding:7px 14px;border-radius:8px;background:#f1f3f6;color:#444;text-decoration:none}
