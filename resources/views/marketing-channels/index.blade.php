@@ -74,7 +74,7 @@
                     <form method="POST" action="{{ route('marketing-channels.store') }}" class="ch-add">
                         @csrf
                         <input type="text" name="name" class="form-control" placeholder="Nama channel baru, mis. Shopee" value="{{ old('name') }}" maxlength="60" required>
-                        <button class="btn btn-dark text-nowrap"><i class="ti ti-plus me-1"></i> Tambah</button>
+                        <button class="btn btn-warning text-nowrap" data-bs-toggle="tooltip" title="Tambah"><i class="ti ti-plus me-1"></i></button>
                     </form>
                 </div>
             </div>
@@ -114,9 +114,21 @@
                         </div>
                         <div class="c-aksi">
                             <div class="ch-actions">
-                                <button type="submit" class="btn btn-sm btn-dark btn-save">Simpan</button>
+                                <button type="submit"
+                                        class="btn btn-icon btn-sm btn-warning btn-save"
+                                        data-bs-toggle="tooltip"
+                                        data-bs-placement="top"
+                                        title="Simpan">
+                                    <i class="ti ti-device-floppy"></i>
+                                </button>
+
                                 @if ($count === 0)
-                                    <button type="submit" form="del-{{ $c->id }}" class="btn btn-icon btn-sm btn-ghost-danger" title="Hapus">
+                                    <button type="submit"
+                                            form="del-{{ $c->id }}"
+                                            class="btn btn-icon btn-sm btn-ghost-danger"
+                                            data-bs-toggle="tooltip"
+                                            data-bs-placement="top"
+                                            title="Hapus">
                                         <i class="ti ti-trash"></i>
                                     </button>
                                 @endif

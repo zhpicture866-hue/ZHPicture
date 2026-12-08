@@ -125,7 +125,6 @@ Route::middleware(['auth', 'permission:lihat daftar customer|lihat data customer
     ->group(function () {
         Route::get('/customers/generate-nic', [CustomersController::class, 'generateNicAjax'])->name('customers.generateNic');
         Route::resource('/customers', CustomersController::class)->whereUuid('customer');
-        Route::resource('marketing-channels', MarketingChannelController::class)->only(['index','store','update','destroy']);
     });
 
 Route::middleware(['auth', 'permission:lihat daftar affiliator|lihat data affiliator', 'activerole:Affiliator'])
@@ -193,8 +192,8 @@ Route::middleware(config('crm.middleware'))->group(function () {
     Route::delete('/templates/{script}', [ScriptController::class, 'destroy'])->name('crm.templates.destroy');
 
     Route::get('/tasks', [TaskController::class, 'index'])->name('crm.tasks.index');
-    Route::post('/tasks/customers/{customer}/reply', [TaskController::class, 'reply'])
-        ->whereUuid('customer')->name('crm.tasks.reply');
+    Route::post('/tasks/customers/{customer}/input', [TaskController::class, 'input'])
+        ->whereUuid('customer')->name('crm.tasks.input');
     Route::post('/tasks/{script}/{customer}/status', [TaskController::class, 'status'])
         ->whereUuid('customer')->name('crm.tasks.status');
 });

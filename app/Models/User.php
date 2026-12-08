@@ -211,7 +211,7 @@ public function isInternal(): bool
         ->exists();
 }
 
-public function isExternal(): bool
+public function isEksternal(): bool
 {
     return $this->roles()
         ->where('role_group', 'Eksternal')

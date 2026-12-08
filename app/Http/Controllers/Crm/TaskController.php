@@ -12,6 +12,23 @@ use Illuminate\Support\Facades\Schema;
 
 class TaskController extends Controller
 {
+    private const KANAL = [
+        'whatsapp' => 'WhatsApp', 'telepon' => 'Telepon', 'instagram' => 'Instagram',
+        'facebook' => 'Facebook', 'tiktok' => 'TikTok', 'tatap_muka' => 'Tatap muka', 'lainnya' => 'Lainnya',
+    ];
+
+    private function historyLine(object $row): string
+    {
+        $line = \Illuminate\Support\Carbon::parse($row->created_at)->format('d/m H:i')
+            . ' · ' . (self::KANAL[$row->kanal] ?? $row->kanal) . ': ' . $row->catatan;
+
+        if ($row->jadwal_berikutnya) {
+            $line .= ' (lanjut ' . \Illuminate\Support\Carbon::parse($row->jadwal_berikutnya)->format('d/m') . ')';
+        }
+
+        return $line;
+    }
+
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q'));
@@ -42,25 +59,13 @@ class TaskController extends Controller
 
         // Filter customer sesuai tahap; dipakai juga untuk jumlah di tiap tab
         // Nama tabel dibungkus lewat koneksi agar prefix/schema ikut terpakai
-        $grammar = DB::getQueryGrammar();
-        $sends   = $grammar->wrapTable('zhpicture.crm_script_sends');
-        $replies = $grammar->wrapTable('zhpicture.crm_customer_replies');
-        $replied = "EXISTS (SELECT 1 FROM {$replies} r WHERE r.customer_id = customers.id)";
+        $inputs = DB::getQueryGrammar()->wrapTable('zhpicture.crm_task_inputs');
 
-        $inStage = function (array $stage) use ($days, $day, $journey, $replied) {
+        $inStage = function (array $stage) use ($days, $day) {
             $level = '(' . Customer::levelSql() . ')';
             $marks = implode(',', array_map('intval', $stage['levels']));
             $query = Customer::query();
-
-            if (! empty($stage['moves_to'])) {
-                // Tetap di sini sampai admin menandai "sudah menjawab WA"
-                $query->whereRaw("{$level} IN ({$marks}) AND NOT {$replied}");
-            } elseif (! empty($stage['receives_from'])) {
-                $fromMarks = implode(',', array_map('intval', $journey[$stage['receives_from']]['levels']));
-                $query->whereRaw("({$level} IN ({$marks}) OR ({$level} IN ({$fromMarks}) AND {$replied}))");
-            } else {
-                $query->whereRaw("{$level} IN ({$marks})");
-            }
+            $query->whereRaw("{$level} IN ({$marks})");
 
             if (! empty($stage['follow_up'])) {
                 // Jendela H+n: dari hari ke-n sampai sebelum jadwal berikutnya
@@ -77,7 +82,6 @@ class TaskController extends Controller
             return $query;
         };
 
-        $moves = ! empty($current['moves_to']);
         $showLast = $current['show_last_transaction'] ?? true;
 
         $counts = array_map(fn ($stage) => $inStage($stage)->count(), $journey);
@@ -94,13 +98,14 @@ class TaskController extends Controller
             ->selectRaw('(' . Customer::levelSql() . ') AS auto_level')
             ->selectRaw(Customer::lastTransactionSql() . ' AS last_transaction')
             ->selectRaw(Customer::lastContactSql() . ' AS last_contact') // sama dengan Last Contact di menu Customer
-            ->selectRaw("{$replied} AS has_replied")
             ->with('user')
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->whereHas('user', fn ($u) => $u->where(fn ($x) => $x
                     ->whereLike('fullname', "%{$q}%")
                     ->when($hasPhone, fn ($y) => $y->orWhereLike($phoneColumn, "%{$q}%"))))
                 ->orWhereLike($fallback, "%{$q}%")))
+            // Yang sudah diinput manual di tab ini turun ke bawah
+            ->orderByRaw("EXISTS (SELECT 1 FROM {$inputs} i WHERE i.customer_id = customers.id AND i.tab = ?) ASC", [$tab])
             ->orderBy($user->newQuery()
                 ->select('fullname')
                 ->whereColumn($user->getQualifiedKeyName(), $model->qualifyColumn('user_id'))
@@ -114,9 +119,15 @@ class TaskController extends Controller
             ->get()
             ->mapWithKeys(fn ($s) => ["{$s->customer_id}-{$s->crm_script_id}" => true]);
 
-        $withNote = $moves || ! empty($current['receives_from']);
+        $history = DB::table('zhpicture.crm_task_inputs')
+            ->whereIn('customer_id', $customers->getCollection()->modelKeys())
+            ->where('tab', $tab)
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('customer_id')
+            ->map(fn ($rows) => $rows->map(fn ($row) => $this->historyLine($row))->all());
 
-        $customers->through(function (Customer $customer) use ($scripts, $phoneColumn, $fallback) {
+        $customers->through(function (Customer $customer) use ($scripts, $phoneColumn, $fallback, $history) {
             $name     = (string) ($customer->display_name ?: $customer->shipping_name);
             $column   = config('crm.user_nickname');
             $nickname = $column ? $customer->user?->{$column} : null;
@@ -143,26 +154,55 @@ class TaskController extends Controller
                 'last_contact' => $customer->last_contact
                     ? \Illuminate\Support\Carbon::parse($customer->last_contact)->format('d/m/Y H:i')
                     : '-',
-                'replied' => (bool) $customer->has_replied,
+                'history' => $history->get($customer->id, []),
                 'messages' => $messages,
             ];
         });
 
-        return view('crm.tasks', compact('customers', 'scripts', 'sent', 'q', 'journey', 'tab', 'counts', 'days', 'day', 'stages', 'moves', 'showLast', 'withNote'));
+        return view('crm.tasks', compact('customers', 'scripts', 'sent', 'q', 'journey', 'tab', 'counts', 'days', 'day', 'stages', 'showLast'))->with('kanals', self::KANAL);
     }
 
-    public function reply(Request $request, string $customer)
+    public function input(Request $request, string $customer)
     {
-        $request->validate(['replied' => ['required', 'boolean']]);
+        $journey = config('crm.journey');
+        $data = $request->validate([
+            'tab'     => ['required', 'string', 'in:' . implode(',', array_keys($journey))],
+            'kanal'   => ['required', 'string', 'in:' . implode(',', array_keys(self::KANAL))],
+            'catatan' => ['required', 'string', 'max:1000'],
+            'jadwal'  => ['nullable', 'date'],
+        ]);
         abort_unless(Customer::whereKey($customer)->exists(), 404);
 
-        if ($request->boolean('replied')) {
-            DB::table('zhpicture.crm_customer_replies')->updateOrInsert(['customer_id' => $customer], ['replied_at' => now()]);
-        } else {
-            DB::table('zhpicture.crm_customer_replies')->where('customer_id', $customer)->delete();
-        }
+        $staff = auth()->id();
+        $staff = \Illuminate\Support\Str::isUuid((string) $staff) ? $staff : null;
 
-        return response()->noContent();
+        DB::transaction(function () use ($data, $customer, $staff, $journey) {
+            DB::table('zhpicture.crm_task_inputs')->insert([
+                'customer_id' => $customer, 'tab' => $data['tab'], 'kanal' => $data['kanal'],
+                'catatan' => $data['catatan'], 'jadwal_berikutnya' => $data['jadwal'] ?? null,
+                'staff_id' => $staff, 'created_at' => now(),
+            ]);
+
+            // Catat juga sebagai follow-up supaya Last Contact di menu Customer ikut berubah
+            DB::table('zhpicture.crm_followups')->insert([
+                'customer_id' => $customer, 'staff_id' => $staff, 'kanal' => $data['kanal'],
+                'catatan' => '[' . $journey[$data['tab']]['label'] . '] ' . $data['catatan'],
+                'jadwal_berikutnya' => $data['jadwal'] ?? null,
+                'status' => config('crm.followup.status', 'selesai'),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        });
+
+        $lastContact = Customer::query()->whereKey($customer)
+            ->selectRaw(Customer::lastContactSql() . ' AS lc')->value('lc');
+
+        $history = DB::table('zhpicture.crm_task_inputs')->where('customer_id', $customer)->where('tab', $data['tab'])
+            ->orderByDesc('id')->get()->map(fn ($row) => $this->historyLine($row))->all();
+
+        return response()->json([
+            'last_contact' => \Illuminate\Support\Carbon::parse($lastContact)->format('d/m/Y H:i'),
+            'history' => $history,
+        ]);
     }
 
     public function status(Request $request, CrmScript $script, string $customer)

@@ -53,11 +53,6 @@
                                 <label for="end_date" class="form-label">Sampai Tanggal</label>
                                 <input type="date" name="end_date" value="{{ request('end_date') }}" class="form-control">
                             </div>
-
-                            {{-- <div class="col-md-2">
-                                <label>Cari Transaksi</label>
-                                <input type="text" id="searchInput" class="form-control" placeholder="Cari data...">
-                            </div> --}}
                         </div>
 
                         <div class="mt-3">
@@ -89,52 +84,15 @@
                                     <th>KETERANGAN</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @php
-                                    $no = 1;
-                                    $saldo = 0;
-                                    $totalDebit = 0;
-                                    $totalKredit = 0;
-                                @endphp
-
-                                @foreach ($journals as $journal)
-                                    @foreach ($journal->details as $detail)
-                                        @php
-                                            $debit = $detail->debit;
-                                            $kredit = $detail->credit;
-                                            $saldo += $debit - $kredit;
-                                            $totalDebit += $debit;
-                                            $totalKredit += $kredit;
-                                        @endphp
-                                        <tr>
-                                            <td class="text-center">{{ $no++ }}</td>
-                                            <td>{{ \Carbon\Carbon::parse($journal->transaction_date)->format('d/m/Y') }}</td>
-                                            <td class="desc-column">{{ $detail->description ?? '-'}}</td>
-                                            <td class="text-center">{{ $detail->account->account_code }}</td>
-                                            <td class="account-column">{{ $detail->account->account_name }}</td>
-                                            <td class="user-column">{{ $detail->person_name }}</td>
-                                            <td>
-                                                @if($journal->creator)
-                                                    {{ $journal->creator->fullname }}
-                                                @else
-                                                    <small class="fst-italic text-muted">dibuat oleh sistem</small>
-                                                @endif
-                                            </td>
-
-                                            <td class="text-end">Rp {{ number_format($debit, 2, ',', '.') }}</td>
-                                            <td class="text-end">Rp {{ number_format($kredit, 2, ',', '.') }}</td>
-                                            <td class="text-end">Rp {{ number_format($saldo, 2, ',', '.') }}</td>
-                                            <td>{{ $journal->description ?? '-' }}</td>
-                                        </tr>
-                                    @endforeach
-                                @endforeach
-                            </tbody>
+                            <tbody></tbody>
                             <tfoot>
                                 <tr class="fw-bold">
-                                    <td colspan="7" class="text-end">TOTAL</td>
-                                    <td class="text-end">Rp {{ number_format($totalDebit, 2, ',', '.') }}</td>
-                                    <td class="text-end">Rp {{ number_format($totalKredit, 2, ',', '.') }}</td>
-                                    <td class="text-end">Rp {{ number_format($saldo, 2, ',', '.') }}</td>
+                                    <td></td>
+                                    <td class="text-end">TOTAL</td>
+                                    <td></td><td></td><td></td><td></td><td></td>
+                                    <td class="text-end"></td>
+                                    <td class="text-end"></td>
+                                    <td class="text-end"></td>
                                     <td></td>
                                 </tr>
                             </tfoot>
@@ -176,9 +134,37 @@
             }
         });
 
+        let isMobile = window.innerWidth < 576;
         let table = $('#kasTable').DataTable({
-            pageLength: 25,
-            ordering: true,
+            scrollY: '500px',
+            scrollX: true,
+            scrollCollapse: true,
+            fixedColumns: !isMobile ? { left: 2 } : false,
+            processing: true,
+            serverSide: true,
+            ordering: false, // saldo berjalan hanya bermakna jika urut tanggal
+            responsive: false,
+            ajax: {
+                url: "{{ route('journals.report') }}",
+                data: function (d) {
+                    d.account_id = $('#account_id').val();
+                    d.start_date = $('input[name=start_date]').val();
+                    d.end_date   = $('input[name=end_date]').val();
+                }
+            },
+            columns: [
+                { data: 'DT_RowIndex', searchable: false, className: 'text-center' },
+                { data: 'transaction_date', searchable: false },
+                { data: 'description', className: 'desc-column' },
+                { data: 'account_code', className: 'text-center' },
+                { data: 'account_name', className: 'account-column' },
+                { data: 'person_name', className: 'user-column' },
+                { data: 'pic' },
+                { data: 'debit', searchable: false, className: 'text-end' },
+                { data: 'credit', searchable: false, className: 'text-end' },
+                { data: 'saldo', searchable: false, className: 'text-end' },
+                { data: 'keterangan' },
+            ],
             language: {
                     search: "",
                     searchPlaceholder: "Cari transaksi...",
@@ -196,13 +182,14 @@
             },
         });
 
-        // Pencarian manual dengan input
-        $('#searchInput').on('keyup', function() {
-            table.search(this.value).draw();
+        table.on('xhr', function (e, settings, json) {
+            if (!json) return;
+            $(table.column(7).footer()).text(json.total_debit);
+            $(table.column(8).footer()).text(json.total_kredit);
+            $(table.column(9).footer()).text(json.total_saldo);
         });
+
     });
 
     </script>
 @endpush
-
-

@@ -20,9 +20,8 @@ use Illuminate\Support\Str;
 use App\Services\BalanceSheetService;
 use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
-use DB;
-
 
 class AccountingJournalController extends Controller
 {
@@ -367,86 +366,87 @@ return redirect()
         ]);
     }
 
-
-    public function report23(Request $request)
+public function report(Request $request)
 {
-    $user = Auth::user();
-    
     $accountId = $request->input('account_id');
     $startDate = $request->input('start_date');
-    $endDate = $request->input('end_date');
-    // $licenseFilterId = $request->input('license_id');
+    $endDate   = $request->input('end_date');
 
-    
-    // $licenses = collect();
-    // if ($user->hasRole('Super-Admin')) {
-    //     $licenses = License::all();
-    // } elseif ($user->hasRole('Pemilik Lisensi')) {
-    //     $licenses = $user->licenses ?? collect();
-    //     if ($licenses->isEmpty()) {
-    //         abort(403, 'Lisensi tidak ditemukan.');
-    //     }
-    // } elseif ($user->hasRole('Akuntan')) {
-    //     $licenses = $user->employee?->licenses ?? collect();
-    //     if ($licenses->isEmpty()) {
-    //         abort(403, 'Lisensi tidak ditemukan.');
-    //     }
-    // } else {
-    //     abort(403, 'Role tidak diizinkan.');
-    // }
+    if ($request->ajax()) {
+        $uuidRegex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 
-    // Filter akun
-    $accountsQuery = AccountingAccount::where('is_parent', false)->where('is_active', true);
-    // if ($licenseFilterId) {
-    //     $accountsQuery->where('license_id', $licenseFilterId);
-    // } else {
-    //     $accountsQuery->whereIn('license_id', $licenses->pluck('id'));
-    // }
-    $accounts = $accountsQuery->orderBy('account_code')->get();
+        // Meniru logika getPersonNameAttribute()
+        $personNameSql = "
+            CASE
+                WHEN a.person_type = 'customer'
+                    THEN CASE WHEN d.person ~* '{$uuidRegex}' THEN pcu.fullname ELSE d.person END
+                WHEN a.person_type = 'employee'
+                    THEN CASE WHEN d.person ~* '{$uuidRegex}' THEN peu.fullname ELSE d.person END
+                ELSE COALESCE(d.person, '-')
+            END
+        ";
 
-    $journalsQuery = AccountingJournal::query()
-        ->with([
-            'creator',
-            'details' => function ($q) use ($accountId) {
-                $q->select('id','account_id','journal_id','debit','credit','description');
+        $base = DB::table('zhpicture.accounting_journal_details as d')
+            ->join('zhpicture.accounting_journals as j', 'j.id', '=', 'd.journal_id')
+            ->join('zhpicture.accounting_accounts as a', 'a.id', '=', 'd.account_id')
+            ->leftJoin('global.users as u', 'u.id', '=', 'j.created_by')
+            // join "person" sesuai tipe (cast ke text karena d.person bisa berisi teks biasa)
+            ->leftJoin('zhpicture.customers as pc', fn($j) => $j->on(DB::raw('pc.id::text'), '=', 'd.person')->where('a.person_type', 'customer'))
+            ->leftJoin('global.users as pcu', 'pcu.id', '=', 'pc.user_id')
+            ->leftJoin('zhpicture.employees as pe', fn($j) => $j->on(DB::raw('pe.id::text'), '=', 'd.person')->where('a.person_type', 'employee'))
+            ->leftJoin('global.users as peu', 'peu.id', '=', 'pe.user_id')
+            ->when($accountId, fn($q) => $q->where('d.account_id', $accountId))
+            ->when($startDate, fn($q) => $q->whereDate('j.transaction_date', '>=', $startDate))
+            ->when($endDate, fn($q) => $q->whereDate('j.transaction_date', '<=', $endDate))
+            ->selectRaw("
+                d.id,
+                j.transaction_date,
+                d.description,
+                a.account_code,
+                a.account_name,
+                {$personNameSql} as person_name,
+                u.fullname as pic,
+                d.debit,
+                d.credit,
+                j.description as keterangan,
+                SUM(d.debit - d.credit) OVER (ORDER BY j.transaction_date, j.id, d.id) as saldo
+            ");
 
-                if ($accountId) {
-                    $q->where('account_id', $accountId);
-                }
+        $query = DB::query()->fromSub($base, 't');
 
-                $q->with('account:id,account_code,account_name');
-            }
-        ])
-        ->when($startDate, fn($q) => $q->whereDate('transaction_date', '>=', $startDate))
-        ->when($endDate, fn($q) => $q->whereDate('transaction_date', '<=', $endDate))
-        ->when($accountId, fn($q) => $q->whereHas('details', fn($q2) => $q2->where('account_id', $accountId)));
+        $totals = DB::query()->fromSub($base, 't')
+            ->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_kredit')
+            ->first();
 
+        $rupiah = fn($v) => 'Rp ' . number_format($v, 2, ',', '.');
 
-    // if ($licenseFilterId) {
-    //     if (
-    //         $user->hasRole('Super-Admin') ||
-    //         ($user->hasRole('Pemilik Lisensi') && $licenses->pluck('id')->contains($licenseFilterId)) ||
-    //         ($user->hasRole('Akuntan') && $licenses->pluck('id')->contains($licenseFilterId))
-    //     ) {
-    //         $journalsQuery->where('license_id', $licenseFilterId);
-    //     } else {
-    //         abort(403, 'Lisensi tidak valid.');
-    //     }
-    // } else {
-    //     $journalsQuery->whereIn('license_id', $licenses->pluck('id'));
-    // }
+        return DataTables::query($query)
+            ->addIndexColumn()
+            ->editColumn('transaction_date', fn($r) => \Carbon\Carbon::parse($r->transaction_date)->format('d/m/Y'))
+            ->editColumn('description', fn($r) => $r->description ?? '-')
+            ->editColumn('person_name', fn($r) => $r->person_name ?? '-')
+            ->editColumn('keterangan', fn($r) => $r->keterangan ?? '-')
+            ->editColumn('pic', fn($r) => $r->pic ?? '<small class="fst-italic text-muted">dibuat oleh sistem</small>')
+            ->editColumn('debit', fn($r) => $rupiah($r->debit))
+            ->editColumn('credit', fn($r) => $rupiah($r->credit))
+            ->editColumn('saldo', fn($r) => $rupiah($r->saldo))
+            ->rawColumns(['pic'])
+            ->with([
+                'total_debit'  => $rupiah($totals->total_debit),
+                'total_kredit' => $rupiah($totals->total_kredit),
+                'total_saldo'  => $rupiah($totals->total_debit - $totals->total_kredit),
+            ])
+            ->make(true);
+    }
 
-    $journals = $journalsQuery->orderBy('transaction_date')->paginate(20);
+    $accounts = AccountingAccount::where('is_parent', false)
+        ->where('is_active', true)
+        ->orderBy('account_code')
+        ->get();
 
-    return view('journals.report', compact(
-        'accounts',
-        'journals',
-        'accountId',
-        'startDate',
-        'endDate'
-    ));
+    return view('journals.report', compact('accounts', 'accountId', 'startDate', 'endDate'));
 }
-    public function report(Request $request)
+    public function report12(Request $request)
 {
     $user = Auth::user();
     
