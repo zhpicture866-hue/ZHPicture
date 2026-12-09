@@ -100,11 +100,11 @@
                                     <div class="mb-3">
                                         <label class="form-label">Judul CTA</label>
                                         <input type="text" name="cta_title" maxlength="120" class="form-control"
-                                            value="{{ old('cta_title', $article->cta_title ?? 'Info Antosa Architect') }}">
+                                            value="{{ old('cta_title', $article->cta_title ?? 'Info ZH Picture') }}">
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Deskripsi</label>
-                                        <textarea name="cta_text" rows="2" maxlength="300" class="form-control">{{ old('cta_text', $article->cta_text ?? 'Gratis konsultasi untuk segala kebutuhan rumah dan bangunan Anda, hubungi kami dengan klik tombol berikut ini') }}</textarea>
+                                        <textarea name="cta_text" rows="2" maxlength="300" class="form-control">{{ old('cta_text', $article->cta_text ?? 'Gratis konsultasi untuk segala kebutuhan dokumentasi Anda, hubungi kami dengan klik tombol berikut ini') }}</textarea>
                                     </div>
                                     <div class="row g-3">
                                         <div class="col-md-5">
@@ -497,8 +497,8 @@ const ctaDefaults = () => {
     let url = '';
     try { url = localStorage.getItem('cta_url') || ''; } catch (e) {}
     return {
-        judul: 'Info Antosa Architect',
-        teks: 'Gratis konsultasi untuk segala kebutuhan rumah dan bangunan Anda, hubungi kami dengan klik tombol berikut ini',
+        judul: 'Info ZH Picture',
+        teks: 'Gratis konsultasi untuk segala kebutuhan dokumentasi Anda, hubungi kami dengan klik tombol berikut ini',
         tombol: 'HUBUNGI KAMI',
         url,
     };

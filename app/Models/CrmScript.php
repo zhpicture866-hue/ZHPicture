@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class CrmScript extends Model
 {
     // Urutan tahapan yang disarankan; tahapan lain boleh diketik bebas
-    public const STAGES = ['INTERAKSI', 'LEADS', 'FU LEADS', 'PROSPEK', 'INFO RESERVASI', 'RESERVASI', 'FL', 'SURVEY', 'REVIEW', 'AFTER SALES',
+    public const STAGES = ['LEADS', 'FU LEADS', 'PROSPEK', 'INFO RESERVASI', 'RESERVASI', 'SURVEY', 'REVIEW', 'AFTER SALES',
         'FU H+1', 'FU H+7', 'FU H+30', 'FU H+90', 'FU H+360', 'REAKTIVASI',
-        'FAQ NAMA', 'FAQ HARGA', 'FAQ RESPON', 'FAQ FU/SIBUK', 'FAQ LOKASI', 'FAQ JAM OPERASIONAL', 'FAQ CEK STOK'];
+        'FAQ NAMA', 'FAQ HARGA', 'FAQ RESPON', 'FAQ FU/SIBUK', 'FAQ LOKASI', 'FAQ JAM OPERASIONAL'];
 
     public const LEVELS = ['Lead', 'Prospek', 'New Customer', 'Silver', 'Gold', 'Platinum'];
 
