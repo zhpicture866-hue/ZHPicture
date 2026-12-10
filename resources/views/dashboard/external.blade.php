@@ -50,15 +50,15 @@
         margin-left: 0 !important;
         margin-right: 0 !important;
     }
-@media (max-width: 767.98px) {
-    .page-wrapper .page-body.dash-external {
-        margin-top: 0 !important;
-    }
+    @media (max-width: 767.98px) {
+        .page-wrapper .page-body.dash-external {
+            margin-top: 0 !important;
+        }
 
-    .dash-external .page-title {
-        padding-top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important;
+        .dash-external .page-title {
+            padding-top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important;
+        }
     }
-}
 </style>
 
 <div class="page-body dash-external">
