@@ -221,7 +221,6 @@ document.querySelectorAll('[data-submenu]').forEach(menu => {
     color: #000;
     font-weight: 400;
     border-radius: 8px;
-    margin: 0;
     position: relative;
 }
 
@@ -287,7 +286,7 @@ document.querySelectorAll('[data-submenu]').forEach(menu => {
 }
 
 .submenu.show {
-    max-height: 500px;
+    max-height: 2000px;
     opacity: 1;
 }
 

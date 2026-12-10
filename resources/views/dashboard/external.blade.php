@@ -50,12 +50,21 @@
         margin-left: 0 !important;
         margin-right: 0 !important;
     }
+@media (max-width: 767.98px) {
+    .page-wrapper .page-body.dash-external {
+        margin-top: 0 !important;
+    }
+
+    .dash-external .page-title {
+        padding-top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important;
+    }
+}
 </style>
 
 <div class="page-body dash-external">
 <div class="container-xl">
     <div class="page-title mb-4">
-        <h2 class="mb-1">{{ $greeting }}, {{ $user->fullname ?: 'Customer' }}</h2>
+        <h2 class="mb-1">{{ $greeting }}, {{ $user->readable_title }} {{ $user->fullname ?: 'Customer' }}</h2>
         <div class="text-secondary">Berikut daftar proyek Anda di ZH Picture.</div>
     </div>
 
