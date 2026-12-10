@@ -113,7 +113,7 @@
     <div class="container-xl dashboard-container">
         <div class="page-title mb-4">
             <h2 class="mb-1">{{ $greeting }}, {{ $user->fullname ?: 'Customer' }}</h2>
-            <div class="text-secondary">Selamat Datang di Lebih Tersistem.</div>
+            <div class="text-secondary">Selamat Datang di Sistem ZH Picture.</div>
         </div>
         <div class="row g-4">
 
