@@ -67,14 +67,14 @@
                     @else
                         <a href="{{ route('dashboard') }}">
                             <i class="ti ti-layout-dashboard"></i>
-                            Dashboard
+                            Beranda
                         </a>
 
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
                             <button type="submit">
                                 <i class="ti ti-logout"></i>
-                                Logout
+                                Keluar
                             </button>
                         </form>
                     @endguest
