@@ -128,7 +128,10 @@ class UsersController extends Controller
 
     $request->merge(['phone' => $num !== '' ? $code . $num : null]);
     $validated = $request->validate([
-        'fullname' => 'required',
+        'fullname' => [
+            'required', 'string', 'max:100',
+            'not_regex:/https?:\/\/|www\.|\.(cc|ru|xyz|top)\b|[*<>]/i',
+        ],
         'nickname' => 'nullable',
         'gender' => 'nullable|in:1,2',
         'title' => 'nullable|in:1,2,3',
@@ -136,7 +139,7 @@ class UsersController extends Controller
         'birth_date' => 'nullable|date_format:Y-m-d',
         'email' => [
             'required',
-            'email',
+            'email:rfc,dns', 'max:150', 
             Rule::unique(User::class, 'email'),
         ],
         'password' => 'required|min:8',

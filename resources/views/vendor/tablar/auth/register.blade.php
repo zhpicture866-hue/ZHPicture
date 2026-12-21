@@ -312,19 +312,30 @@ label {
                         <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                 </div>
-
+                <div class="mb-3">
+                    <div class="cf-turnstile"
+                            data-sitekey="{{ config('services.turnstile.site_key') }}"
+                            data-size="flexible"
+                            data-theme="light"></div>
+                    @error('cf-turnstile-response')
+                        <div class="invalid-feedback d-block text-center">{{ $message }}</div>
+                    @enderror
+                </div>
                 <button type="submit" class="btn btn-register text-white w-100">Daftar</button>
 
                 <div class="text-center mt-3 small">
                     Sudah punya akun? <a href="{{ route('login') }}" class="fw-semibold text-dark">Silakan masuk</a>
                 </div>
-
+                <div style="position:absolute; left:-9999px;" aria-hidden="true">
+                    <input type="text" name="website" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="text-center text-muted mt-4 small">
                     ZH Picture © {{ date('Y') }} Semua Hak Dilindungi
                 </div>
             </form>
         </div>
     </div>
+           <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
         document.querySelectorAll('.toggle-password').forEach(button => {
             button.addEventListener('click', function () {

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 use App\Models\Role;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 
 class RegisteredUserController extends Controller
 {
@@ -33,11 +35,38 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'fullname' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'phone' => ['required'],
+            'fullname' => [
+                'required', 'string', 'min:3', 'max:100',
+                // tolak URL, domain, dan karakter aneh
+                'not_regex:/https?:\/\/|www\.|[a-z0-9-]+\.(cc|ru|xyz|top|click|link)\b|[*<>@#\/\\\\]/i',
+            ],
+            'email' => [
+                'required', 'string', 'lowercase', 'max:255',
+                'email:rfc,dns',
+                'regex:/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/i', // tolak '~' dan karakter nyeleneh
+                'unique:'.User::class,
+                function ($attr, $value, $fail) {
+                    $domain = strtolower(substr(strrchr($value, '@'), 1));
+                    if (in_array($domain, ['merepost.com'], true)) {
+                        $fail('Domain email tidak diizinkan.');
+                    }
+                },
+            ],
+            'phone' => ['required', 'regex:/^(\+62|62|0)8[0-9]{8,12}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+            $ok = Http::asForm()->timeout(5)
+                ->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+                    'secret'   => config('services.turnstile.secret'),
+                    'response' => $request->input('cf-turnstile-response'),
+                    'remoteip' => $request->ip(),
+                ])->json('success');
+
+            if (! $ok) {
+                throw ValidationException::withMessages([
+                    'captcha' => 'Verifikasi captcha gagal, silakan coba lagi.',
+                ]);
+            }
         $user = DB::transaction(function () use ($request) {
 
             $user = User::create([
