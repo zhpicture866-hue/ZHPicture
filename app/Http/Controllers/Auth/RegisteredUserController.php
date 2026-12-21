@@ -57,7 +57,7 @@ class RegisteredUserController extends Controller
         ]);
             $ok = Http::asForm()->timeout(5)
                 ->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                    'secret'   => config('services.turnstile.secret'),
+                    'secret'   => config('services.turnstile.secret_key'),
                     'response' => $request->input('cf-turnstile-response'),
                     'remoteip' => $request->ip(),
                 ])->json('success');
