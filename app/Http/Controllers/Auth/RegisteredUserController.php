@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Customer;
+use App\Rules\Turnstile;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,19 +55,9 @@ class RegisteredUserController extends Controller
             ],
             'phone' => ['required', 'regex:/^(\+62|62|0)8[0-9]{8,12}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'cf-turnstile-response' => ['required', new Turnstile],
         ]);
-            $ok = Http::asForm()->timeout(5)
-                ->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                    'secret'   => config('services.turnstile.secret_key'),
-                    'response' => $request->input('cf-turnstile-response'),
-                    'remoteip' => $request->ip(),
-                ])->json('success');
 
-            if (! $ok) {
-                throw ValidationException::withMessages([
-                    'captcha' => 'Verifikasi captcha gagal, silakan coba lagi.',
-                ]);
-            }
         $user = DB::transaction(function () use ($request) {
 
             $user = User::create([

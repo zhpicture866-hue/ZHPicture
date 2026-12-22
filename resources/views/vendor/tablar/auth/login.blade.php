@@ -260,7 +260,7 @@
         </form>
     </div>
 </div>
-           <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script>
     // Toggle password show/hide
     const togglePassword = document.getElementById('togglePassword');
